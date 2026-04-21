@@ -1,251 +1,476 @@
-# 🧪 Teste Técnico — Backend Laravel (Concessionária)
 
-Olá! 👋
-Este é o teste técnico para a vaga de **Desenvolvedor Backend Júnior**.
+# Teste Técnico - Backend Laravel (Concessionária)
 
-O objetivo é avaliar organização de código, API REST, Laravel, PostgreSQL, Docker e documentação de APIs com Postman.
+API REST para gerenciamento de veículos e leads de uma concessionária.
 
 ---
 
-# 🚗 Desafio
+https://github.com/user-attachments/assets/579202ea-c927-458c-a941-a1b8a581de46
 
-Desenvolver uma **API REST** para gerenciamento de:
+## Stack
 
-* Veículos disponíveis para venda
-* Leads (clientes interessados nos veículos)
-
-Cenário: sistema interno de uma concessionária.
-
----
-
-# ⚙️ Tecnologias e ferramentas
-
-O projeto deve ser desenvolvido utilizando o seguinte stack:
-
-* PHP 8+
-* Laravel
-* PostgreSQL
-* Docker
-* Docker Compose
-* Nginx
-* Git
-* Postman (coleção exportada)
+- PHP 8.4
+- Laravel 13
+- PostgreSQL 16
+- Docker / Docker Compose
+- Nginx
+- Laravel Sanctum (autenticação via token)
 
 ---
 
-# 🐳 Ambiente de execução
+## Como rodar o projeto
 
-A aplicação deve rodar em containers com a seguinte estrutura:
+> **Ambiente de desenvolvimento:** este projeto foi desenvolvido e testado em **Linux**. O script de instalação automática utiliza shell bash e comandos Unix nativos. Erros em ambiente Windows (fora do WSL2) não foram testados e podem ocorrer.
 
-* app → PHP-FPM + Laravel
-* nginx → servidor web
-* postgres → banco de dados
+### Instalação automática (recomendado)
 
-A aplicação deve ficar acessível em:
+O projeto inclui um script `install.sh` que automatiza todo o processo de configuração com um menu interativo.
 
-```
-http://localhost:8000
+```bash
+git clone git@github.com:andrepfdev/teste-backend-motoca.git
+cd teste-backend-motoca
+./install.sh
 ```
 
-Após subir os containers deve ser possível executar as migrations via:
+> O arquivo já possui permissão de execução commitada no repositório (`chmod +x`), não sendo necessário configurá-la manualmente.
+
+O script irá:
+1. Perguntar qual comando Docker você usa (`docker compose` ou `docker-compose`)
+2. Criar o `.env` a partir do `.env.example`
+3. Subir os containers
+4. Aguardar o banco de dados ficar pronto
+5. Gerar a `APP_KEY` se estiver vazia
+6. Rodar as migrations
+7. Perguntar se deseja popular o banco com seeders
+
+
+![alt text](image-2.png)
+
+---
+
+### Instalação manual
+
+#### 1. Clonar e configurar o ambiente
+
+```bash
+git clone git@github.com:andrepfdev/teste-backend-motoca.git
+cd teste-backend-motoca
+cp .env.example .env
+```
+
+#### 2. Subir os containers
+
+```bash
+docker compose up -d
+```
+
+A aplicação ficará disponível em `http://localhost:8000`.
+
+#### 3. Rodar as migrations
 
 ```bash
 docker compose exec app php artisan migrate
 ```
 
----
+#### 4. Rodar os seeders (opcional)
 
-# 📦 Entidades do sistema
+```bash
+docker compose exec app php artisan db:seed
+```
 
-## Vehicles
+O seeder cria os seguintes dados iniciais:
 
-Representa os veículos disponíveis para venda.
+- **Usuário:** `test@example.com` / `password`
+- **15 veículos** com dados fictícios
+- **Leads** vinculados aleatoriamente aos veículos
 
-Campos esperados:
+### 4. Rodar os testes
 
-* id
-* type → `car` ou `motorcycle`
-* brand → default "Honda"
-* model
-* year
-* price
-* color
-* mileage
-* created_at / updated_at
+```bash
+docker compose exec app php artisan test --compact
+```
 
----
+**36 testes · 99 assertions · 0 falhas**
 
-## Leads
+| Suite | Testes |
+|-------|--------|
+| `AuthTest` | Register, Login, Logout — happy path, credenciais inválidas, email duplicado, acesso sem token |
+| `VehicleTest` | CRUD completo, filtros por tipo/preço, leads por veículo, acesso não autenticado |
+| `LeadTest` | Criação pública, listagem protegida, validações, veículo inexistente |
+| `DashboardTest` | Contagens corretas, veículo mais solicitado, banco vazio, acesso não autenticado |
 
-Representa clientes interessados em veículos.
+Para rodar uma suite específica:
 
-Campos esperados:
-
-* id
-* name
-* email
-* phone
-* vehicle_id
-* message (opcional)
-* created_at / updated_at
-
-Relacionamento:
-
-* Um veículo possui vários leads.
+```bash
+docker compose exec app php artisan test --compact tests/Feature/VehicleTest.php
+```
 
 ---
 
-# 🔐 Autenticação
+## Coleção Postman
 
-Criar autenticação simples (Sanctum ou JWT).
-
-Rota esperada:
+O arquivo com todos os endpoints configurados está em:
 
 ```
-POST /api/login
+postman/Teste Backend Motoca - Andre.postman_collection.json
 ```
 
-Usuários autenticados podem:
+Importe no Postman via **File → Import**, as variáveis já deverão funcionar, caso não configure a variável `{{base_url}}` com `http://localhost:8000`. O token é preenchido automaticamente após Login ou Register.
 
-* Criar, editar e remover veículos
-* Listar leads
-
-A criação de lead deve ser pública.
+![alt text](image-1.png)
 
 ---
 
-# 🚀 Funcionalidades esperadas
+## Autenticação
 
-## CRUD de Vehicles
+A API usa Laravel Sanctum com tokens Bearer. Todas as rotas marcadas como **autenticado** exigem o header:
 
 ```
-GET    /api/vehicles
-POST   /api/vehicles
-GET    /api/vehicles/{id}
-PUT    /api/vehicles/{id}
-DELETE /api/vehicles/{id}
+Authorization: Bearer {token}
 ```
-
-Validações:
-
-* model obrigatório
-* year ≥ 2000
-* price > 0
-* type deve ser `car` ou `motorcycle`
 
 ---
 
-## Leads
+## Bônus Swagger
 
-Criar lead:
-
-```
-POST /api/leads
-```
-
-Listar leads:
+Na mesma pasta do postman deixei um extra:
 
 ```
-GET /api/leads
-GET /api/vehicles/{id}/leads
+postman/swagger.yaml
 ```
 
-Validações:
+Para usar sugiro a extensão Swagger Viewer na própria IDE.
 
-* email válido
-* telefone obrigatório
-* vehicle_id deve existir
+![alt text](image.png)
 
 ---
 
-# ⭐ Diferenciais que agregam valor
+## Endpoints
 
-Filtros:
+### Autenticação
 
-```
-GET /api/vehicles?type=car
-GET /api/vehicles?max_price=80000
-```
+#### `POST /api/auth/register`
 
-Dashboard:
+Cria um novo usuário e retorna o token de acesso.
 
-```
-GET /api/dashboard
-```
+**Público**
 
-Exemplo:
-
+**Body:**
 ```json
 {
-  "total_vehicles": 30,
-  "total_leads": 85,
-  "most_requested_vehicle": "Honda Civic"
+  "name": "André",
+  "email": "andre@example.com",
+  "password": "password123",
+  "password_confirmation": "password123"
 }
 ```
 
-Outros pontos que agregam:
-
-* Seeders
-* Paginação
-* Testes automatizados
-
----
-
-# 📮 Como realizar o teste
-
-## 1️⃣ Fazer um FORK do repositório
-
-Clique em **Fork** e desenvolva no seu próprio repositório.
-
----
-
-## 2️⃣ Criar uma branch
-
-```
-git checkout -b feature/teste-backend
+**Resposta `201`:**
+```json
+{
+  "data": {
+    "user": { "id": 1, "name": "André", "email": "andre@example.com" },
+    "token": "1|abc123..."
+  }
+}
 ```
 
 ---
 
-## 3️⃣ Desenvolver a solução
+#### `POST /api/auth/login`
+
+Autentica o usuário e retorna o token de acesso.
+
+**Público**
+
+**Body:**
+```json
+{
+  "email": "andre@example.com",
+  "password": "password123"
+}
+```
+
+**Resposta `200`:**
+```json
+{
+  "data": {
+    "user": { "id": 1, "name": "André", "email": "andre@example.com" },
+    "token": "1|abc123..."
+  }
+}
+```
+
+**Resposta `401` (credenciais inválidas):**
+```json
+{
+  "message": "Credenciais inválidas."
+}
+```
 
 ---
 
-## 4️⃣ Enviar a entrega
+#### `POST /api/auth/logout`
 
-Abrir um Pull Request contendo:
+Revoga o token atual.
 
-Informar na descrição:
+**Autenticado**
 
-* Nome completo
-* E-mail
-* Tempo gasto para concluir
-* Observações (se houver)
+**Resposta `200`:**
+```json
+{
+  "message": "Logout realizado com sucesso."
+}
+```
 
 ---
 
-# 📬 Entregáveis
+### Veículos
 
-O repositório deve conter:
+Todos os endpoints de veículos são **autenticados**.
 
-### ✔ Projeto Laravel funcional
+#### `GET /api/vehicles`
 
-Com `.env.example` configurado.
+Lista todos os veículos com paginação (10 por página).
 
-### ✔ README com:
+**Filtros disponíveis:**
 
-* Como rodar o projeto
-* Como subir os containers
-* Como rodar migrations
+| Parâmetro | Tipo | Descrição |
+|-----------|------|-----------|
+| `type` | `car` \| `motorcycle` | Filtra por tipo |
+| `min_price` | number | Preço mínimo |
+| `max_price` | number | Preço máximo |
 
-### ✔ Coleção Postman exportada (.json)
+**Exemplos:**
+```
+GET /api/vehicles?type=car
+GET /api/vehicles?max_price=80000
+GET /api/vehicles?type=motorcycle&min_price=5000&max_price=30000
+```
 
-Contendo:
+**Resposta `200`:**
+```json
+{
+  "data": [
+    {
+      "id": 1,
+      "type": "car",
+      "brand": "Honda",
+      "model": "Civic",
+      "year": 2022,
+      "price": "85000.00",
+      "color": "prata",
+      "mileage": 15000
+    }
+  ],
+  "links": { "first": "...", "last": "...", "prev": null, "next": null },
+  "meta": { "current_page": 1, "per_page": 10, "total": 15, "last_page": 2 }
+}
+```
 
-* Login
-* CRUD Vehicles
-* Criar Lead
-* Listar Leads
-* Dashboard (se implementado)
+---
 
-Boa sorte 🚀
+#### `POST /api/vehicles`
+
+Cria um novo veículo.
+
+**Autenticado**
+
+**Body:**
+```json
+{
+  "type": "car",
+  "brand": "Honda",
+  "model": "Civic",
+  "year": 2022,
+  "price": 85000.00,
+  "color": "prata",
+  "mileage": 15000
+}
+```
+
+| Campo | Regras |
+|-------|--------|
+| `type` | obrigatório, `car` ou `motorcycle` |
+| `brand` | obrigatório, string |
+| `model` | obrigatório, string |
+| `year` | obrigatório, inteiro, mínimo 1900 |
+| `price` | obrigatório, numérico, mínimo 0 |
+| `color` | obrigatório, string |
+| `mileage` | obrigatório, inteiro, mínimo 0 |
+
+**Resposta `201`:** objeto do veículo criado.
+
+---
+
+#### `GET /api/vehicles/{id}`
+
+Retorna os dados de um veículo específico.
+
+**Autenticado**
+
+**Resposta `200`:**
+```json
+{
+  "data": {
+    "id": 1,
+    "type": "car",
+    "brand": "Honda",
+    "model": "Civic",
+    "year": 2022,
+    "price": "85000.00",
+    "color": "prata",
+    "mileage": 15000
+  }
+}
+```
+
+---
+
+#### `PUT /api/vehicles/{id}`
+
+Atualiza os dados de um veículo. Todos os campos são opcionais.
+
+**Autenticado**
+
+**Body (parcial):**
+```json
+{
+  "price": 79000.00,
+  "mileage": 20000
+}
+```
+
+**Resposta `200`:** objeto do veículo atualizado.
+
+---
+
+#### `DELETE /api/vehicles/{id}`
+
+Remove um veículo.
+
+**Autenticado**
+
+**Resposta `200`:**
+```json
+{
+  "message": "Vehicle deleted successfully"
+}
+```
+
+---
+
+#### `GET /api/vehicles/{id}/leads`
+
+Lista todos os leads de um veículo específico, com paginação.
+
+**Autenticado**
+
+**Resposta `200`:** mesma estrutura paginada da listagem de leads.
+
+---
+
+### Leads
+
+#### `POST /api/leads`
+
+Registra interesse em um veículo.
+
+**Público**
+
+**Body:**
+```json
+{
+  "name": "Maria Silva",
+  "email": "maria@example.com",
+  "phone": "(11) 99999-0000",
+  "vehicle_id": 1,
+  "message": "Tenho interesse neste veículo."
+}
+```
+
+| Campo | Regras |
+|-------|--------|
+| `name` | obrigatório, string |
+| `email` | obrigatório, email válido |
+| `phone` | obrigatório, string |
+| `vehicle_id` | obrigatório, deve existir na tabela `vehicles` |
+| `message` | opcional, string |
+
+**Resposta `201`:** objeto do lead criado.
+
+---
+
+#### `GET /api/leads`
+
+Lista todos os leads com paginação (10 por página).
+
+**Autenticado**
+
+**Resposta `200`:**
+```json
+{
+  "data": [
+    {
+      "id": 1,
+      "name": "Maria Silva",
+      "email": "maria@example.com",
+      "phone": "(11) 99999-0000",
+      "vehicle_id": 1,
+      "message": "Tenho interesse neste veículo."
+    }
+  ],
+  "links": { ... },
+  "meta": { ... }
+}
+```
+
+---
+
+### Dashboard
+
+#### `GET /api/dashboard`
+
+Retorna um resumo geral da concessionária.
+
+**Autenticado**
+
+**Resposta `200`:**
+```json
+{
+  "data": {
+    "total_vehicles": 15,
+    "total_leads": 32,
+    "most_requested_vehicle": {
+      "id": 3,
+      "type": "car",
+      "brand": "Toyota",
+      "model": "Corolla",
+      "year": 2021,
+      "price": "95000.00",
+      "color": "branco",
+      "mileage": 8000
+    }
+  }
+}
+```
+
+---
+
+## Arquitetura
+
+### Service Layer
+
+A camada de serviço (`app/Services/`) foi introduzida intencionalmente como demonstração do padrão, mesmo que para a escala deste teste o uso direto do Eloquent nos controllers seria suficiente. A separação isola a lógica de negócio, facilita testes unitários e torna o código mais preparado para crescimento — mostrando familiaridade com design patterns aplicados ao Laravel.
+
+### Form Requests
+
+Toda validação de entrada usa classes `FormRequest` com mensagens em português, mantendo os controllers limpos.
+
+### API Resources
+
+Todas as respostas JSON são formatadas via Eloquent API Resources, garantindo consistência e desacoplamento entre o modelo e o contrato da API.
+
+### Testes
+
+Cobertura com PHPUnit Feature Tests usando `LazilyRefreshDatabase`. Cada suite testa happy path, falhas de validação e acesso não autorizado. As factories usam `recycle()` para evitar criação desnecessária de registros relacionados, mantendo os testes rápidos e isolados.

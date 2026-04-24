@@ -27,8 +27,8 @@ API REST para gerenciamento de veículos e leads de uma concessionária.
 ### 1. Clone o repositório
 
 ```bash
-git clone https://github.com/seu-usuario/seu-repositorio.git
-cd seu-repositorio
+git clone https://github.com/pedro31415/teste-backend-motoca.git
+cd teste-backend-motoca
 ```
 
 ### 2. Configure o ambiente

@@ -1,251 +1,194 @@
-# 🧪 Teste Técnico — Backend Laravel (Concessionária)
+# 🚗 **Vehicle API - Backend**
 
-Olá! 👋
-Este é o teste técnico para a vaga de **Desenvolvedor Backend Júnior**.
-
-O objetivo é avaliar organização de código, API REST, Laravel, PostgreSQL, Docker e documentação de APIs com Postman.
+API REST desenvolvida em **Laravel** para gerenciamento de **veículos** e **leads**, com autenticação via **JWT**.
 
 ---
 
-# 🚗 Desafio
+## 📋 **Visão Geral**
+✨ **Funcionalidades
 
-Desenvolver uma **API REST** para gerenciamento de:
+🔧 **Recursos
 
-* Veículos disponíveis para venda
-* Leads (clientes interessados nos veículos)
+✅ CRUD de veículos (admin)
 
-Cenário: sistema interno de uma concessionária.
+🔐 Autenticação JWT
 
----
+✅ Sistema público de leads
 
-# ⚙️ Tecnologias e ferramentas
+📦 Seed de admin
 
-O projeto deve ser desenvolvido utilizando o seguinte stack:
+✅ Relacionamento Vehicle → Leads
 
-* PHP 8+
-* Laravel
-* PostgreSQL
-* Docker
-* Docker Compose
-* Nginx
-* Git
-* Postman (coleção exportada)
+📄 Paginação
 
----
+✅ Validações completas
 
-# 🐳 Ambiente de execução
+🛡️ Form Requests
 
-A aplicação deve rodar em containers com a seguinte estrutura:
+🔐 Autenticação JWT
 
-* app → PHP-FPM + Laravel
-* nginx → servidor web
-* postgres → banco de dados
+Copy code
+Authorization: Bearer {token}
+👤 Usuário Administrador
+php
 
-A aplicação deve ficar acessível em:
+Copy code
+// AdminUserSeeder
+User::updateOrCreate(
+    ['email' => env('ADMIN_EMAIL', 'admin@admin.com')],
+    [
+        'name' => 'Admin',
+        'password' => Hash::make(env('ADMIN_PASSWORD', '123456')),
+    ]
+);
+🔑 Credenciais padrão:
 
-```
-http://localhost:8000
-```
 
-Após subir os containers deve ser possível executar as migrations via:
+Copy code
+Email: admin@admin.com
+Senha: 123456
+▶️ Executar seeder:
 
-```bash
-docker compose exec app php artisan migrate
-```
+bash
 
----
+Copy code
+php artisan db:seed --class=AdminUserSeeder
+🚀 Instalação Rápida
+bash
 
-# 📦 Entidades do sistema
+Copy code
+# 1. Clonar repositório
+git clone https://github.com/Catfallen/teste-backend-motoca.git
+cd teste-backend-motoca
 
-## Vehicles
+# 2. Instalar dependências
+composer install
 
-Representa os veículos disponíveis para venda.
+# 3. Configurar ambiente
+cp .env.example .env
+php artisan key:generate
 
-Campos esperados:
+# 4. Configurar banco (.env)
+DB_DATABASE=your_db
+DB_USERNAME=root
+DB_PASSWORD=
 
-* id
-* type → `car` ou `motorcycle`
-* brand → default "Honda"
-* model
-* year
-* price
-* color
-* mileage
-* created_at / updated_at
+# 5. Migrar e seed
+php artisan migrate
+php artisan db:seed --class=AdminUserSeeder
 
----
+# 6. Iniciar servidor
+php artisan serve
+📡 Rotas da API
+🔓 Públicas
+Método
 
-## Leads
+Endpoint
 
-Representa clientes interessados em veículos.
+Descrição
 
-Campos esperados:
+POST
 
-* id
-* name
-* email
-* phone
-* vehicle_id
-* message (opcional)
-* created_at / updated_at
+/api/login
 
-Relacionamento:
+Autenticação
 
-* Um veículo possui vários leads.
+POST
 
----
+/api/leads
 
-# 🔐 Autenticação
+Criar lead
 
-Criar autenticação simples (Sanctum ou JWT).
+GET
 
-Rota esperada:
+/api/vehicles
 
-```
-POST /api/login
-```
+Listar veículos
 
-Usuários autenticados podem:
+GET
 
-* Criar, editar e remover veículos
-* Listar leads
+/api/vehicles/{id}
 
-A criação de lead deve ser pública.
+Ver veículo
 
----
+GET
 
-# 🚀 Funcionalidades esperadas
+/api/vehicles/{id}/leads
 
-## CRUD de Vehicles
+Leads do veículo
 
-```
-GET    /api/vehicles
-POST   /api/vehicles
-GET    /api/vehicles/{id}
-PUT    /api/vehicles/{id}
-DELETE /api/vehicles/{id}
-```
+🔐 Protegidas (JWT)
+Método
 
-Validações:
+Endpoint
 
-* model obrigatório
-* year ≥ 2000
-* price > 0
-* type deve ser `car` ou `motorcycle`
+Descrição
 
----
+POST
 
-## Leads
+/api/vehicles
 
-Criar lead:
+Criar veículo
 
-```
-POST /api/leads
-```
+PUT
 
-Listar leads:
+/api/vehicles/{id}
 
-```
-GET /api/leads
-GET /api/vehicles/{id}/leads
-```
+Atualizar veículo
 
-Validações:
+DELETE
 
-* email válido
-* telefone obrigatório
-* vehicle_id deve existir
+/api/vehicles/{id}
 
----
+Deletar veículo
 
-# ⭐ Diferenciais que agregam valor
+GET
 
-Filtros:
+/api/leads
 
-```
-GET /api/vehicles?type=car
-GET /api/vehicles?max_price=80000
-```
+Listar leads
 
-Dashboard:
+GET
 
-```
-GET /api/dashboard
-```
+/api/leads/{id}
 
-Exemplo:
+Ver lead
 
-```json
-{
-  "total_vehicles": 30,
-  "total_leads": 85,
-  "most_requested_vehicle": "Honda Civic"
-}
-```
+PUT
 
-Outros pontos que agregam:
+/api/leads/{id}
 
-* Seeders
-* Paginação
-* Testes automatizados
+Atualizar lead
 
----
+DELETE
 
-# 📮 Como realizar o teste
+/api/leads/{id}
 
-## 1️⃣ Fazer um FORK do repositório
+Deletar lead
 
-Clique em **Fork** e desenvolva no seu próprio repositório.
+🚗 Modelos
+Vehicle
 
----
+Copy code
+id, type (car|motorcycle), brand, model, year (>=2000), 
+price (>0), color, mileage
+Lead
 
-## 2️⃣ Criar uma branch
+Copy code
+id, name, email, phone, vehicle_id, message (opcional)
+Relacionamento: Vehicle → hasMany Leads
 
-```
-git checkout -b feature/teste-backend
-```
+📊 Paginação
 
----
-
-## 3️⃣ Desenvolver a solução
-
----
-
-## 4️⃣ Enviar a entrega
-
-Abrir um Pull Request contendo:
-
-Informar na descrição:
-
-* Nome completo
-* E-mail
-* Tempo gasto para concluir
-* Observações (se houver)
-
----
-
-# 📬 Entregáveis
-
-O repositório deve conter:
-
-### ✔ Projeto Laravel funcional
-
-Com `.env.example` configurado.
-
-### ✔ README com:
-
-* Como rodar o projeto
-* Como subir os containers
-* Como rodar migrations
-
-### ✔ Coleção Postman exportada (.json)
-
-Contendo:
-
-* Login
-* CRUD Vehicles
-* Criar Lead
-* Listar Leads
-* Dashboard (se implementado)
-
-Boa sorte 🚀
+Copy code
+GET /api/vehicles?page=1&per_page=10
+GET /api/leads?page=1&per_page=10
+⭐ Diferenciais
+✅ JWT Authentication (sem Sanctum)
+✅ Seeder automático de admin
+✅ Paginação nativa
+✅ Relacionamentos Eloquent
+✅ Validações com Form Requests
+✅ Estrutura REST organizada
+🧠 Observações
+⚠️ IMPORTANTE: Este projeto utiliza apenas JWT, NÃO Sanctum.
